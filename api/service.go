@@ -1,0 +1,41 @@
+// 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+package api
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/CovenantSQL/CovenantSQL/api/models"
+	"github.com/CovenantSQL/CovenantSQL/rpc/jsonrpc"
+)
+
+var (
+	rpc    = jsonrpc.NewHandler()
+	server *jsonrpc.WebsocketServer
+)
+
+func init() {
+	server = &jsonrpc.WebsocketServer{
+		Server: http.Server{
+			ReadTimeout:  30 * time.Second,
+			WriteTimeout: 60 * time.Second,
+		},
+	}
+}
+
+// Serve runs an API server on the specified address and database file.
+func Serve(addr, dbFile string) error {
+	// setup database
+	if err := models.InitModels(dbFile); err != nil {
+		return fmt.Errorf("api: init models failed: %w", err)
+	}
+	server.Addr = addr
+	server.RPCHandler = rpc
+	return server.Serve()
+}
+
+// StopService stops the API server.
+func StopService() {
+	server.Stop()
+}
